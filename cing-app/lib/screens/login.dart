@@ -42,7 +42,7 @@ class _LoginState extends ConsumerState<LoginScreen> {
     });
     if (_emailErr != null || _pwErr != null) return;
     // 後端依身份分流（目前為假資料，直接依切換器導向）
-    context.go(ref.read(roleProvider) == Role.host ? '/properties' : '/cleaner');
+    context.go(ref.read(roleProvider) == Role.host ? '/properties' : '/cleaning');
   }
 
   @override

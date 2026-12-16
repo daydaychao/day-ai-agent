@@ -6,13 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import '../models/models.dart';
 import '../router.dart';
 import '../state/app_state.dart';
+import '../state/cleaner_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
 import 'inbox.dart' show Avatar;
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String threadId;
-  const ChatScreen({super.key, required this.threadId});
+  /// 清潔員端：與房東的單一對話（顯示於底部導覽分頁內，無返回鍵）
+  final bool cleaner;
+  const ChatScreen({super.key, this.threadId = '', this.cleaner = false});
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatState();
@@ -26,7 +29,13 @@ class _ChatState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(threadsProvider.notifier).markRead(widget.threadId));
+    Future.microtask(() {
+      if (widget.cleaner) {
+        ref.read(cleanerThreadProvider.notifier).markRead();
+      } else {
+        ref.read(threadsProvider.notifier).markRead(widget.threadId);
+      }
+    });
   }
 
   @override
@@ -44,23 +53,30 @@ class _ChatState extends ConsumerState<ChatScreen> {
         }
       });
 
+  void _post(ChatMsg m) {
+    if (widget.cleaner) {
+      ref.read(cleanerThreadProvider.notifier).send(m);
+    } else {
+      ref.read(threadsProvider.notifier).send(widget.threadId, m);
+    }
+  }
+
   void _send(ChatMsg m) {
-    ref.read(threadsProvider.notifier).send(widget.threadId, m);
+    _post(m);
     _toBottom();
     _reply?.cancel();
     _reply = Timer(const Duration(milliseconds: 900), () {
       if (!mounted) return;
-      ref.read(threadsProvider.notifier).send(
-            widget.threadId,
-            ChatMsg.text(m.photo ? '收到照片了，謝謝！' : '收到，謝謝您！', me: false),
-          );
+      _post(ChatMsg.text(m.photo ? '收到照片了，謝謝！' : '收到，謝謝您！', me: false));
       _toBottom();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = ref.watch(threadsProvider).firstWhere((x) => x.id == widget.threadId);
+    final t = widget.cleaner
+        ? ref.watch(cleanerThreadProvider)
+        : ref.watch(threadsProvider).firstWhere((x) => x.id == widget.threadId);
     final guest = t.type == ThreadType.guest;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients && _scroll.offset == 0) {
@@ -71,7 +87,10 @@ class _ChatState extends ConsumerState<ChatScreen> {
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
-          TopBar(title: '${t.prop} · ${t.name}', onBack: () => goBack(context)),
+          TopBar(
+            title: '${t.prop} · ${t.name}',
+            onBack: widget.cleaner ? null : () => goBack(context),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
             child: Align(

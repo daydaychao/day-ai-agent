@@ -18,6 +18,7 @@ Future<void> boot(WidgetTester tester) async {
 }
 
 void main() {
+  cleanerTests();
   testWidgets('登入後進入房源管理，有待驗收橫幅', (tester) async {
     await boot(tester);
     expect(find.text('房源管理'), findsOneWidget);
@@ -124,5 +125,100 @@ void main() {
     expect(find.text('請選擇房源'), findsOneWidget);
     expect(find.text('請輸入姓名'), findsOneWidget);
     expect(find.text('請選擇入住日'), findsOneWidget);
+  });
+}
+
+Future<void> bootCleaner(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390 * 2, 1700 * 2);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  router.go('/login');
+  await tester.pumpWidget(const ProviderScope(child: CingApp()));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('清潔員').first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('登入').first);
+  await tester.pumpAndSettle();
+}
+
+void cleanerTests() {
+  testWidgets('清潔員：登入進入清潔管理，開放案件有 4 筆', (tester) async {
+    await bootCleaner(tester);
+    expect(find.text('開放中房源'), findsOneWidget);
+    expect(find.text('東京AA房'), findsOneWidget);
+    expect(find.text('東京DD房'), findsOneWidget);
+  });
+
+  testWidgets('清潔員：接受訂單 → 進入預約 → 取消後回到開放', (tester) async {
+    await bootCleaner(tester);
+    await tester.tap(find.text('東京BB房'));
+    await tester.pumpAndSettle();
+    expect(find.text('這次收入'), findsOneWidget);
+    await tester.tap(find.text('接受訂單'));
+    await tester.pumpAndSettle();
+    expect(find.text('您已預約成功'), findsOneWidget);
+    await tester.tap(find.text('好的'));
+    await tester.pumpAndSettle();
+    expect(find.text('您的預約訂單'), findsOneWidget);
+    expect(find.text('東京BB房'), findsOneWidget);
+    await tester.tap(find.text('取消訂單').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('確定取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('開放').first);
+    await tester.pumpAndSettle();
+    expect(find.text('東京BB房'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2)); // 等 toast 計時器結束
+  });
+
+  testWidgets('清潔員：清潔清單需先拍照才能完成，全部完成才能提交', (tester) async {
+    await bootCleaner(tester);
+    await tester.tap(find.text('清潔中').first);
+    await tester.pumpAndSettle();
+    expect(find.text('被退回'), findsOneWidget);
+    await tester.tap(find.text('開始清潔'));
+    await tester.pumpAndSettle();
+    expect(find.text('還有 4 項未完成'), findsOneWidget);
+    // 未拍照直接標記 → 提示
+    await tester.tap(find.text('標記清潔完畢').first);
+    await tester.pump();
+    expect(find.text('請先上傳清潔照片'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byIcon(Icons.photo_camera_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('標記清潔完畢').first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('全數完成 · 提交房東驗收'), findsOneWidget);
+    await tester.tap(find.text('全數完成 · 提交房東驗收'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('好的'));
+    await tester.pumpAndSettle();
+    expect(find.text('東京EE房'), findsOneWidget); // 已移到待驗收
+    expect(find.textContaining('等房東驗收', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('清潔員：被退回案件，已通過區域預設打勾，只需重做退回區', (tester) async {
+    await bootCleaner(tester);
+    await tester.tap(find.text('清潔中').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('重新清潔'));
+    await tester.pumpAndSettle();
+    expect(find.text('2/4 完成'), findsOneWidget);
+    expect(find.text('還有 2 項未完成'), findsOneWidget);
+    expect(find.textContaining('廁所轉角仍有水垢'), findsWidgets);
+  });
+
+  testWidgets('清潔員：訊息分頁可傳訊給房東', (tester) async {
+    await bootCleaner(tester);
+    await tester.tap(find.text('訊息').last);
+    await tester.pumpAndSettle();
+    expect(find.text('東京EE房 · 房東'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '我到了');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('我到了'), findsOneWidget);
   });
 }

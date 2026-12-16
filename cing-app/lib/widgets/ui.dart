@@ -365,9 +365,9 @@ class SearchBox extends StatelessWidget {
 /// 子頁頂部列
 class TopBar extends StatelessWidget {
   final String title;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
   final Widget? trailing;
-  const TopBar({super.key, required this.title, required this.onBack, this.trailing});
+  const TopBar({super.key, required this.title, this.onBack, this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -376,15 +376,18 @@ class TopBar extends StatelessWidget {
       child: SizedBox(
         height: 46,
         child: Row(children: [
-          Tap(
-            onTap: onBack,
-            scale: 0.9,
-            child: const SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(Icons.chevron_left_rounded, size: 30, color: C.ink),
-            ),
-          ),
+          if (onBack != null)
+            Tap(
+              onTap: onBack,
+              scale: 0.9,
+              child: const SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(Icons.chevron_left_rounded, size: 30, color: C.ink),
+              ),
+            )
+          else
+            const SizedBox(width: 12),
           Expanded(
             child: Text(title,
                 maxLines: 1,

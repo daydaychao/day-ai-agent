@@ -14,7 +14,10 @@ import 'screens/profile.dart';
 import 'screens/properties.dart';
 import 'screens/review.dart';
 import 'screens/shell.dart';
-import 'screens/cleaner_placeholder.dart';
+import 'screens/checklist.dart';
+import 'screens/cleaner_profile.dart';
+import 'screens/cleaning.dart';
+import 'screens/job_detail.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -41,7 +44,6 @@ final router = GoRouter(
   initialLocation: '/login',
   routes: [
     GoRoute(path: '/login', pageBuilder: (c, s) => _page(s, const LoginScreen())),
-    GoRoute(path: '/cleaner', pageBuilder: (c, s) => _page(s, const CleanerPlaceholder())),
     StatefulShellRoute.indexedStack(
       builder: (c, s, shell) => HostShell(shell: shell),
       branches: [
@@ -58,6 +60,30 @@ final router = GoRouter(
           GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen()),
         ]),
       ],
+    ),
+    StatefulShellRoute.indexedStack(
+      builder: (c, s, shell) => CleanerShell(shell: shell),
+      branches: [
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/cleaning', builder: (c, s) => const CleaningScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/cleaner-chat', builder: (c, s) => const ChatScreen(cleaner: true)),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/cleaner-profile', builder: (c, s) => const CleanerProfileScreen()),
+        ]),
+      ],
+    ),
+    GoRoute(
+      path: '/job/:id',
+      parentNavigatorKey: _rootKey,
+      pageBuilder: (c, s) => _page(s, JobDetailScreen(id: s.pathParameters['id']!)),
+    ),
+    GoRoute(
+      path: '/checklist/:id',
+      parentNavigatorKey: _rootKey,
+      pageBuilder: (c, s) => _page(s, ChecklistScreen(id: s.pathParameters['id']!)),
     ),
     GoRoute(
       path: '/add-booking',
@@ -98,10 +124,10 @@ final router = GoRouter(
 );
 
 /// 返回：有堆疊就 pop，否則回首頁
-void goBack(BuildContext context) {
+void goBack(BuildContext context, {String fallback = '/properties'}) {
   if (context.canPop()) {
     context.pop();
   } else {
-    context.go('/properties');
+    context.go(fallback);
   }
 }
