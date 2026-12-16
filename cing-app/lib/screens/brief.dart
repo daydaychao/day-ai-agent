@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/backend.dart';
 import '../data/mock_data.dart';
 import '../router.dart';
 import '../state/app_state.dart';
@@ -140,7 +141,16 @@ class _BriefState extends ConsumerState<BriefScreen> {
       context,
       title: '已送出給清潔員',
       desc: n == 0 ? '本次沒有加強項目，清潔員會依一般標準清潔。' : '已標記 $n 處加強清潔，清潔員接案時會看到。',
-      onOk: () => goBack(context),
+      onOk: () async {
+        final ok = await runBackend(
+          ref,
+          (be) => be.submitBrief(widget.bookingId, {
+            for (final e in rooms.entries) e.key: (strong: e.value.strong, note: e.value.note.text.trim()),
+          }),
+          (m) => showToast(context, m),
+        );
+        if (ok && mounted) goBack(context);
+      },
     );
   }
 }

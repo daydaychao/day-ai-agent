@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/job.dart';
 import '../router.dart';
+import '../data/backend.dart';
 import '../state/cleaner_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
@@ -274,8 +275,9 @@ class _ChecklistState extends ConsumerState<ChecklistScreen> {
       context,
       title: '已提交驗收',
       desc: '辛苦了！清潔紀錄已送出，等待房東驗收。',
-      onOk: () {
-        ref.read(jobsProvider.notifier).submit(j);
+      onOk: () async {
+        if (!await runBackend(ref, (be) => be.submitCleaning(j.id), (m) => showToast(context, m))) return;
+        if (ref.read(backendProvider) == null) ref.read(jobsProvider.notifier).submit(j);
         ref.read(cleanTabProvider.notifier).set(CleanTab.pending);
         context.go('/cleaning');
       },

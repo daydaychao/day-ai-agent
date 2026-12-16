@@ -13,7 +13,22 @@ class RoleN extends Notifier<Role> {
 final roleProvider = NotifierProvider<RoleN, Role>(RoleN.new);
 
 /// 房源
-final propsProvider = Provider<List<Property>>((ref) => mockProps);
+class PropsN extends Notifier<List<Property>> {
+  @override
+  List<Property> build() => mockProps;
+  void setAll(List<Property> v) => state = v;
+}
+
+final propsProvider = NotifierProvider<PropsN, List<Property>>(PropsN.new);
+
+/// 房門進出紀錄
+class LogsN extends Notifier<List<LogEntry>> {
+  @override
+  List<LogEntry> build() => mockLogs;
+  void setAll(List<LogEntry> v) => state = v;
+}
+
+final logsProvider = NotifierProvider<LogsN, List<LogEntry>>(LogsN.new);
 
 /// 房門密碼
 class PasswordN extends Notifier<String> {
@@ -31,6 +46,8 @@ class BookingsN extends Notifier<Map<BookTab, List<Booking>>> {
   @override
   Map<BookTab, List<Booking>> build() =>
       {for (final e in mockBookings.entries) e.key: List.of(e.value)};
+
+  void setAll(Map<BookTab, List<Booking>> v) => state = v;
 
   Booking? byId(String id) {
     for (final l in state.values) {
@@ -118,6 +135,7 @@ final bookTabProvider = NotifierProvider<BookTabN, BookTab>(BookTabN.new);
 class ReviewsN extends Notifier<Map<String, Review>> {
   @override
   Map<String, Review> build() => Map.of(mockReviews);
+  void setAll(Map<String, Review> v) => state = v;
 
   void setStatus(String id, ReviewStatus s) {
     final r = state[id];
@@ -132,6 +150,7 @@ final reviewsProvider = NotifierProvider<ReviewsN, Map<String, Review>>(ReviewsN
 class ThreadsN extends Notifier<List<Thread>> {
   @override
   List<Thread> build() => List.of(mockThreads);
+  void setAll(List<Thread> v) => state = v;
 
   void _update(String id, Thread Function(Thread) f) {
     state = [for (final t in state) t.id == id ? f(t) : t];

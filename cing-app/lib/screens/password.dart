@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../router.dart';
+import '../data/backend.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
@@ -22,8 +23,12 @@ class _PasswordState extends ConsumerState<PasswordScreen> {
     if (_buf.length == 6) {
       Future.delayed(const Duration(milliseconds: 220), () {
         if (!mounted) return;
-        ref.read(passwordProvider.notifier).set(_buf);
-        showAppModal(context, title: '變更成功', desc: '新的房門密碼已啟用', onOk: () => goBack(context));
+        final pw = _buf;
+        runBackend(ref, (be) => be.setPassword(pw), (m) => showToast(context, m)).then((ok) {
+          if (!ok || !mounted) return;
+          ref.read(passwordProvider.notifier).set(pw);
+          showAppModal(context, title: '變更成功', desc: '新的房門密碼已啟用', onOk: () => goBack(context));
+        });
       });
     }
   }

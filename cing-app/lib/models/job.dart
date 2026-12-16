@@ -22,6 +22,7 @@ class Job {
   final String rejectReason;
   final String cancelBy;
   final String submitted;
+  final String? ltr;
   const Job({
     required this.id,
     required this.name,
@@ -38,9 +39,10 @@ class Job {
     this.rejectReason = '',
     this.cancelBy = '',
     this.submitted = '',
+    this.ltr,
   });
 
-  String get letter => id.substring(0, 1);
+  String get letter => ltr ?? id.substring(0, 1);
 
   Job copyWith({String? cancelBy, String? submitted}) => Job(
         id: id,
@@ -58,6 +60,7 @@ class Job {
         rejectReason: rejectReason,
         cancelBy: cancelBy ?? this.cancelBy,
         submitted: submitted ?? this.submitted,
+        ltr: ltr,
       );
 }
 

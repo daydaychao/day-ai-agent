@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/job.dart';
 import '../models/models.dart';
+import '../data/backend.dart';
 import '../state/cleaner_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
@@ -229,8 +230,9 @@ class _JobCard extends ConsumerWidget {
       cancelLabel: '再想想',
       danger: true,
       icon: Icons.close_rounded,
-      onOk: () {
-        ref.read(jobsProvider.notifier).cancel(job);
+      onOk: () async {
+        if (!await runBackend(ref, (be) => be.cancelJob(job.id), (m) => showToast(context, m))) return;
+        if (ref.read(backendProvider) == null) ref.read(jobsProvider.notifier).cancel(job);
         showToast(context, '預約已取消');
       },
     );

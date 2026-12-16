@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/backend.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -16,10 +17,18 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController(text: 'host@c-ing.app');
-  final _pw = TextEditingController(text: '12345678');
+  final _pw = TextEditingController();
   bool _show = false;
+  bool _busy = false;
   String? _emailErr;
   String? _pwErr;
+
+  @override
+  void initState() {
+    super.initState();
+    // 假資料模式預填密碼；連線 Supabase 時需自行輸入
+    if (ref.read(backendProvider) == null) _pw.text = '12345678';
+  }
 
   @override
   void dispose() {
@@ -34,15 +43,35 @@ class _LoginState extends ConsumerState<LoginScreen> {
     _email.text = r == Role.host ? 'host@c-ing.app' : 'cleaner@c-ing.app';
   }
 
-  void _login() {
+  Future<void> _login() async {
+    if (_busy) return;
     final okEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
     setState(() {
       _emailErr = okEmail ? null : '請輸入正確的 Email';
       _pwErr = _pw.text.length >= 6 ? null : '密碼至少 6 碼';
     });
     if (_emailErr != null || _pwErr != null) return;
-    // 後端依身份分流（目前為假資料，直接依切換器導向）
-    context.go(ref.read(roleProvider) == Role.host ? '/properties' : '/cleaning');
+    final be = ref.read(backendProvider);
+    var role = ref.read(roleProvider);
+    if (be != null) {
+      setState(() => _busy = true);
+      try {
+        role = await be.signIn(_email.text.trim(), _pw.text);
+        ref.read(roleProvider.notifier).set(role);
+        await refreshAll(ref, role: role);
+      } catch (e) {
+        await be.signOut().catchError((_) {});
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _pwErr = '登入失敗，請確認帳號密碼';
+        });
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _busy = false);
+    }
+    context.go(role == Role.host ? '/properties' : '/cleaning');
   }
 
   @override
@@ -100,7 +129,7 @@ class _LoginState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              BigButton('登入', onTap: _login),
+              BigButton(_busy ? '登入中…' : '登入', onTap: _login),
               const SizedBox(height: 16),
               Row(children: [
                 const Expanded(child: Divider(color: C.line)),

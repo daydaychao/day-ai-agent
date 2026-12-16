@@ -15,6 +15,7 @@ final cleanTabProvider = NotifierProvider<CleanTabN, CleanTab>(CleanTabN.new);
 class JobsN extends Notifier<Map<CleanTab, List<Job>>> {
   @override
   Map<CleanTab, List<Job>> build() => {for (final e in mockJobs.entries) e.key: List.of(e.value)};
+  void setAll(Map<CleanTab, List<Job>> v) => state = v;
 
   /// 依 id 找案件，同時回傳它目前在哪個分頁
   (Job, CleanTab)? find(String id, {CleanTab? preferTab}) {
@@ -57,6 +58,7 @@ final jobsProvider = NotifierProvider<JobsN, Map<CleanTab, List<Job>>>(JobsN.new
 class CleanerThreadN extends Notifier<Thread> {
   @override
   Thread build() => mockCleanerThread;
+  void setAll(Thread? t) => state = t ?? state;
   void markRead() => state = state.copyWith(unread: 0);
   void send(ChatMsg m) => state = state.copyWith(msgs: [...state.msgs, m], time: '剛剛');
 }

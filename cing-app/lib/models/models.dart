@@ -9,8 +9,9 @@ class Property {
   final String name;
   final String addr;
   final bool live;
-  const Property(this.id, this.name, this.addr, {this.live = false});
-  String get letter => id;
+  final String? ltr;
+  const Property(this.id, this.name, this.addr, {this.live = false, this.ltr});
+  String get letter => ltr ?? id;
 }
 
 class Booking {
@@ -28,6 +29,8 @@ class Booking {
   final String phone;
   final String guests;
   final String code;
+  final String propId;
+  final String? ltr;
   const Booking({
     required this.id,
     required this.prop,
@@ -43,9 +46,11 @@ class Booking {
     this.phone = '+886 955 375 731',
     this.guests = '1 成人 · 1 兒童',
     this.code = 'HMM9384F',
+    this.propId = '',
+    this.ltr,
   });
 
-  String get letter => prop.replaceAll('東京', '').substring(0, 1);
+  String get letter => ltr ?? prop.replaceAll('東京', '').substring(0, 1);
 
   Booking copyWith({String? when, String? status, PillKind? kind, bool clearReview = false}) =>
       Booking(
@@ -63,6 +68,8 @@ class Booking {
         phone: phone,
         guests: guests,
         code: code,
+        propId: propId,
+        ltr: ltr,
       );
 }
 

@@ -1,10 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/backend.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   static const _rows = [
@@ -15,7 +17,7 @@ class ProfileScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
       children: [
@@ -66,7 +68,10 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         Tap(
-          onTap: () => context.go('/login'),
+          onTap: () async {
+            await ref.read(backendProvider)?.signOut();
+            if (context.mounted) context.go('/login');
+          },
           child: Container(
             height: 54,
             alignment: Alignment.center,

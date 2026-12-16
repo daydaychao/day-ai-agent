@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/mock_data.dart';
 import '../models/models.dart';
 import '../router.dart';
+import '../data/backend.dart';
 import '../state/app_state.dart';
 import '../widgets/ui.dart';
 
@@ -48,7 +49,7 @@ class _AddState extends ConsumerState<AddBookingScreen> {
     setState(() => isIn ? _in = d : _out = d);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() {
       _err['prop'] = _prop == null ? '請選擇房源' : null;
       _err['name'] = _name.text.trim().isEmpty ? '請輸入姓名' : null;
@@ -59,7 +60,24 @@ class _AddState extends ConsumerState<AddBookingScreen> {
           : (_in != null && !_out!.isAfter(_in!) ? '退房日需晚於入住日' : null);
     });
     if (_err.values.any((e) => e != null)) return;
-    ref.read(bookingsProvider.notifier).add(
+    if (ref.read(backendProvider) != null) {
+      final ok = await runBackend(
+        ref,
+        (be) => be.addBooking(
+          propId: _prop!.id,
+          guest: _name.text.trim(),
+          phone: _phone.text.trim(),
+          checkIn: _in!,
+          checkOut: _out!,
+          guests: _guests.text.trim().isEmpty ? '1 成人' : _guests.text.trim(),
+          code: _code.text.trim().isEmpty ? 'MANUAL01' : _code.text.trim(),
+          src: _src,
+        ),
+        (m) => showToast(context, m),
+      );
+      if (!ok || !mounted) return;
+    } else {
+      ref.read(bookingsProvider.notifier).add(
           prop: _prop!,
           guest: _name.text.trim(),
           phone: _phone.text.trim(),
@@ -69,6 +87,7 @@ class _AddState extends ConsumerState<AddBookingScreen> {
           code: _code.text.trim().isEmpty ? 'MANUAL01' : _code.text.trim(),
           src: _src,
         );
+    }
     ref.read(bookTabProvider.notifier).set(BookTab.upcoming);
     context.go('/bookings');
     showToast(context, '訂房已新增');

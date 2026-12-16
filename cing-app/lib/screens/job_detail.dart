@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/job.dart';
 import '../router.dart';
+import '../data/backend.dart';
 import '../state/cleaner_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
@@ -138,8 +139,9 @@ class JobDetailScreen extends ConsumerWidget {
       context,
       title: '您已預約成功',
       desc: '案件已加入「預約」，請準時前往清潔。',
-      onOk: () {
-        ref.read(jobsProvider.notifier).accept(job);
+      onOk: () async {
+        if (!await runBackend(ref, (be) => be.acceptJob(job.id), (m) => showToast(context, m))) return;
+        if (ref.read(backendProvider) == null) ref.read(jobsProvider.notifier).accept(job);
         ref.read(cleanTabProvider.notifier).set(CleanTab.booked);
         context.go('/cleaning');
       },

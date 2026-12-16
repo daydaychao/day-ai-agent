@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
 import '../router.dart';
+import '../data/backend.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
@@ -179,12 +180,21 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
     );
   }
 
+  /// 有後端時送出判定（全部通過 → 結案；有退回 → 退回重做）
+  Future<bool> _sync(Review r) {
+    final results = {
+      for (int i = 0; i < r.areas.length; i++) r.areas[i].name: _state[i] != _J.reject,
+    };
+    return runBackend(ref, (be) => be.reviewJob(r.id, results), (m) => showToast(context, m));
+  }
+
   void _approve(Review r) {
     showAppModal(
       context,
       title: '驗收通過 · 已結案',
       desc: '房源已標記清潔完畢，可再上架。',
-      onOk: () {
+      onOk: () async {
+        if (!await _sync(r)) return;
         ref.read(reviewsProvider.notifier).setStatus(r.id, ReviewStatus.closed);
         ref.read(bookingsProvider.notifier).closeReview(r);
         ref.read(bookTabProvider.notifier).set(BookTab.done);
@@ -203,7 +213,8 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
       cancelLabel: '再看看',
       danger: true,
       icon: Icons.undo_rounded,
-      onOk: () {
+      onOk: () async {
+        if (!await _sync(r)) return;
         ref.read(reviewsProvider.notifier).setStatus(r.id, ReviewStatus.returned);
         ref.read(bookingsProvider.notifier).returnReview(r);
         ref.read(bookTabProvider.notifier).set(BookTab.cleaning);

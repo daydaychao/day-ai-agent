@@ -1,15 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/mock_data.dart';
+import '../state/app_state.dart';
 import '../router.dart';
 import '../theme/tokens.dart';
 import '../widgets/ui.dart';
 
-class DeviceLogScreen extends StatelessWidget {
+class DeviceLogScreen extends ConsumerWidget {
   const DeviceLogScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final logs = ref.watch(logsProvider);
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
@@ -19,7 +21,7 @@ class DeviceLogScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
               children: [
                 const SecTitle('大門 · 進出紀錄'),
-                for (int i = 0; i < mockLogs.length; i++)
+                for (int i = 0; i < logs.length; i++)
                   IntrinsicHeight(
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       SizedBox(
@@ -27,7 +29,7 @@ class DeviceLogScreen extends StatelessWidget {
                         child: Stack(alignment: Alignment.topCenter, children: [
                           Positioned.fill(
                             top: i == 0 ? 20 : 0,
-                            bottom: i == mockLogs.length - 1 ? 40 : 0,
+                            bottom: i == logs.length - 1 ? 40 : 0,
                             child: Align(
                               alignment: Alignment.topCenter,
                               child: Container(width: 2, color: C.line),
@@ -42,7 +44,7 @@ class DeviceLogScreen extends StatelessWidget {
                                 color: C.paper,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: mockLogs[i].inDir ? C.sageDeep : C.muted,
+                                  color: logs[i].inDir ? C.sageDeep : C.muted,
                                   width: 2,
                                 ),
                               ),
@@ -59,15 +61,15 @@ class DeviceLogScreen extends StatelessWidget {
                             child: Row(children: [
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(mockLogs[i].act, style: T.s(14.5, w: FontWeight.w700, c: C.ink)),
+                                  Text(logs[i].act, style: T.s(14.5, w: FontWeight.w700, c: C.ink)),
                                   const SizedBox(height: 2),
-                                  Text(mockLogs[i].date, style: T.s(12, c: C.sub)),
+                                  Text(logs[i].date, style: T.s(12, c: C.sub)),
                                 ]),
                               ),
                               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                Text(mockLogs[i].time, style: T.s(14, w: FontWeight.w700, c: C.ink, tab: true)),
+                                Text(logs[i].time, style: T.s(14, w: FontWeight.w700, c: C.ink, tab: true)),
                                 const SizedBox(height: 2),
-                                Text(mockLogs[i].inDir ? '已開門' : '已關門', style: T.s(11, c: C.muted)),
+                                Text(logs[i].inDir ? '已開門' : '已關門', style: T.s(11, c: C.muted)),
                               ]),
                             ]),
                           ),

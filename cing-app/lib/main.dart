@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/backend.dart';
 import 'router.dart';
 import 'theme/tokens.dart';
 
-void main() {
-  runApp(const ProviderScope(child: CingApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final backend = await Backend.init();
+  runApp(ProviderScope(overrides: [backendProvider.overrideWithValue(backend)], child: const CingApp()));
 }
 
 class CingApp extends StatelessWidget {

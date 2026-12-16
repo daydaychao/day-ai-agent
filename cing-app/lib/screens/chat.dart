@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
 import '../router.dart';
+import '../data/backend.dart';
 import '../state/app_state.dart';
 import '../state/cleaner_state.dart';
 import '../theme/tokens.dart';
@@ -54,6 +55,17 @@ class _ChatState extends ConsumerState<ChatScreen> {
       });
 
   void _post(ChatMsg m) {
+    final be = ref.read(backendProvider);
+    if (be != null) {
+      if (!m.photo) {
+        final id = widget.cleaner ? ref.read(cleanerThreadProvider).id : widget.threadId;
+        be.sendMessage(id, m.text!).then((_) => refreshAll(ref)).catchError((_) {
+          if (mounted) showToast(context, '訊息送出失敗');
+          return true;
+        });
+      }
+      return;
+    }
     if (widget.cleaner) {
       ref.read(cleanerThreadProvider.notifier).send(m);
     } else {
@@ -65,6 +77,7 @@ class _ChatState extends ConsumerState<ChatScreen> {
     _post(m);
     _toBottom();
     _reply?.cancel();
+    if (ref.read(backendProvider) != null) return;
     _reply = Timer(const Duration(milliseconds: 900), () {
       if (!mounted) return;
       _post(ChatMsg.text(m.photo ? '收到照片了，謝謝！' : '收到，謝謝您！', me: false));
