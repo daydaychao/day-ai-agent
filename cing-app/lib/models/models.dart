@@ -1,5 +1,23 @@
 enum Role { host, cleaner }
 
+/// 平台審核狀態
+enum AccountStatus {
+  pending,
+  approved,
+  rejected,
+  suspended;
+
+  static AccountStatus parse(String? s) =>
+      AccountStatus.values.firstWhere((e) => e.name == s, orElse: () => AccountStatus.pending);
+}
+
+class Account {
+  final Role role;
+  final AccountStatus status;
+  final String? note;
+  const Account({required this.role, required this.status, this.note});
+}
+
 enum PillKind { sage, amber, gray, danger, info, live }
 
 enum BookTab { upcoming, staying, cleaning, done }

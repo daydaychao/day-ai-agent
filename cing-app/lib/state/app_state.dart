@@ -12,6 +12,19 @@ class RoleN extends Notifier<Role> {
 
 final roleProvider = NotifierProvider<RoleN, Role>(RoleN.new);
 
+/// 審核狀態（假資料模式預設已通過）
+class StatusN extends Notifier<AccountStatus> {
+  @override
+  AccountStatus build() => AccountStatus.approved;
+  String? note;
+  void set(AccountStatus s, [String? n]) {
+    note = n;
+    state = s;
+  }
+}
+
+final statusProvider = NotifierProvider<StatusN, AccountStatus>(StatusN.new);
+
 /// 房源
 class PropsN extends Notifier<List<Property>> {
   @override

@@ -9,6 +9,8 @@ import 'screens/detail.dart';
 import 'screens/device_log.dart';
 import 'screens/inbox.dart';
 import 'screens/login.dart';
+import 'screens/pending.dart';
+import 'screens/register.dart';
 import 'screens/password.dart';
 import 'screens/profile.dart';
 import 'screens/properties.dart';
@@ -44,6 +46,8 @@ final router = GoRouter(
   initialLocation: '/login',
   routes: [
     GoRoute(path: '/login', pageBuilder: (c, s) => _page(s, const LoginScreen())),
+    GoRoute(path: '/register', pageBuilder: (c, s) => _page(s, const RegisterScreen())),
+    GoRoute(path: '/pending', pageBuilder: (c, s) => _page(s, const PendingScreen())),
     StatefulShellRoute.indexedStack(
       builder: (c, s, shell) => HostShell(shell: shell),
       branches: [

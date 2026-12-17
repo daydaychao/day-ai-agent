@@ -19,6 +19,7 @@ Future<void> boot(WidgetTester tester) async {
 
 void main() {
   cleanerTests();
+  registerTests();
   testWidgets('登入後進入房源管理，有待驗收橫幅', (tester) async {
     await boot(tester);
     expect(find.text('房源管理'), findsOneWidget);
@@ -220,5 +221,54 @@ void cleanerTests() {
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.pumpAndSettle();
     expect(find.text('我到了'), findsOneWidget);
+  });
+}
+
+void registerTests() {
+  Future<void> openRegister(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390 * 2, 1100 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    router.go('/login');
+    await tester.pumpWidget(const ProviderScope(child: CingApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('立即註冊', findRichText: true));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('註冊：必填驗證與密碼確認', (tester) async {
+    await openRegister(tester);
+    expect(find.text('註冊帳號'), findsOneWidget);
+    await tester.tap(find.text('送出註冊'));
+    await tester.pumpAndSettle();
+    expect(find.text('請輸入姓名'), findsOneWidget);
+    expect(find.text('請輸入正確的 Email'), findsOneWidget);
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.at(3), '123456');
+    await tester.enterText(fields.at(4), '654321');
+    await tester.tap(find.text('送出註冊'));
+    await tester.pumpAndSettle();
+    expect(find.text('兩次密碼不一致'), findsOneWidget);
+  });
+
+  testWidgets('註冊清潔員 → 進入審核中畫面 → 登出回登入頁', (tester) async {
+    await openRegister(tester);
+    await tester.tap(find.text('清潔員'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.at(0), '王小美');
+    await tester.enterText(fields.at(1), '0912345678');
+    await tester.enterText(fields.at(2), 'mei@example.com');
+    await tester.enterText(fields.at(3), '123456a');
+    await tester.enterText(fields.at(4), '123456a');
+    await tester.tap(find.text('我同意服務條款與隱私權政策'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('送出註冊'));
+    await tester.pumpAndSettle();
+    expect(find.text('資料審核中'), findsOneWidget);
+    expect(find.textContaining('清潔員'), findsWidgets);
+    await tester.tap(find.text('登出'));
+    await tester.pumpAndSettle();
+    expect(find.text('歡迎回來'), findsOneWidget);
   });
 }

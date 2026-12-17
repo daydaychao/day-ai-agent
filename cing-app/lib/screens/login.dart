@@ -56,8 +56,16 @@ class _LoginState extends ConsumerState<LoginScreen> {
     if (be != null) {
       setState(() => _busy = true);
       try {
-        role = await be.signIn(_email.text.trim(), _pw.text);
+        final acc = await be.signIn(_email.text.trim(), _pw.text);
+        role = acc.role;
         ref.read(roleProvider.notifier).set(role);
+        ref.read(statusProvider.notifier).set(acc.status, acc.note);
+        if (acc.status != AccountStatus.approved) {
+          if (!mounted) return;
+          setState(() => _busy = false);
+          context.go('/pending');
+          return;
+        }
         await refreshAll(ref, role: role);
       } catch (e) {
         await be.signOut().catchError((_) {});
@@ -130,6 +138,14 @@ class _LoginState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 16),
               BigButton(_busy ? '登入中…' : '登入', onTap: _login),
+              const SizedBox(height: 14),
+              GestureDetector(
+                onTap: () => context.push('/register'),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: '還沒有帳號？', style: T.s(13.5, c: C.sub)),
+                  TextSpan(text: '立即註冊', style: T.s(13.5, w: FontWeight.w700, c: C.sageDeep)),
+                ])),
+              ),
               const SizedBox(height: 16),
               Row(children: [
                 const Expanded(child: Divider(color: C.line)),

@@ -60,11 +60,36 @@ class Backend {
 
   String get uid => c.auth.currentUser!.id;
 
-  /// 登入並回傳身份；失敗丟出 [sb.AuthException]
-  Future<Role> signIn(String email, String pw) async {
+  /// 登入並回傳帳號資訊；失敗丟出 [sb.AuthException]
+  Future<Account> signIn(String email, String pw) async {
     await c.auth.signInWithPassword(email: email, password: pw);
-    final p = await c.from('profiles').select('role').eq('id', uid).single();
-    return p['role'] == 'cleaner' ? Role.cleaner : Role.host;
+    return me();
+  }
+
+  /// 目前登入者的身份與審核狀態
+  Future<Account> me() async {
+    final p = await c.from('profiles').select('role,status,review_note').eq('id', uid).single();
+    return Account(
+      role: p['role'] == 'cleaner' ? Role.cleaner : Role.host,
+      status: AccountStatus.parse(p['status']),
+      note: p['review_note'],
+    );
+  }
+
+  /// 註冊；回傳 true 表示需要先到信箱完成驗證
+  Future<bool> signUp({
+    required String email,
+    required String password,
+    required Role role,
+    required String name,
+    required String phone,
+  }) async {
+    final res = await c.auth.signUp(email: email, password: password, data: {
+      'role': role == Role.cleaner ? 'cleaner' : 'host',
+      'name': name,
+      'phone': phone,
+    });
+    return res.session == null;
   }
 
   Future<void> signOut() => c.auth.signOut();
